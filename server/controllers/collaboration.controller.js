@@ -2,6 +2,7 @@
 const Collaboration = require('../models/Collaboration');
 const Creator = require('../models/Creator');
 const Brand = require('../models/Brand');
+const { feeRateFor, feeOf } = require('../utils/platformFee');
 
 // Translates a time-range filter keyword into a real Date to filter
 // paidAt by. 'all' (or no filter) returns null, meaning no date
@@ -63,18 +64,20 @@ const getCreatorCollaborations = async (req, res) => {
     // true overall standing, not whatever filter happens to be applied
     // to the list below them
     const allCollabs = await Collaboration.find({ creatorId: creator._id });
-    const platformFeeRate = 0.15;
+    // each collab uses its own rate: completed ones keep the rate they were paid at
+    const payoutOf = (c) => c.amount - feeOf(c.amount, feeRateFor({ storedRate: c.platformFeeRate, completed: c.status === 'completed' }));
 
     const upcomingAmount = allCollabs
       .filter(c => c.status === 'pending' || c.status === 'delivered')
-      .reduce((sum, c) => sum + Math.round(c.amount * (1 - platformFeeRate)), 0);
+      .reduce((sum, c) => sum + payoutOf(c), 0);
 
     const creditedAmount = allCollabs
       .filter(c => c.status === 'completed')
-      .reduce((sum, c) => sum + Math.round(c.amount * (1 - platformFeeRate)), 0);
+      .reduce((sum, c) => sum + payoutOf(c), 0);
 
     res.json({
-      collaborations,
+      // creatorPayout = what the creator really gets for this collab (shown on each card)
+      collaborations: collaborations.map((c) => ({ ...c.toObject(), creatorPayout: payoutOf(c) })),
       summary: {
         upcomingAmount,
         creditedAmount,

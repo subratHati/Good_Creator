@@ -539,7 +539,9 @@ const PaymentConfirmedMessage = ({ message, conversation }) => {
       const { jsPDF } = await import('jspdf');
       const doc = new jsPDF();
       const pr = message.paymentRequest;
-      const platformFee = Math.round((pr?.amount || 0) * 0.15);
+      // payouts completed before the fee change carry platformFeeRate 0.15 on the message; everything else is 5%
+      const feeRate = typeof message.platformFeeRate === 'number' ? message.platformFeeRate : 0.05;
+      const platformFee = Math.round((pr?.amount || 0) * feeRate);
       const creatorAmount = (pr?.amount || 0) - platformFee;
       const brandName = conversation?.brandId?.brandName || 'Brand';
       const creatorName = conversation?.creatorId?.name || 'Creator';
@@ -623,7 +625,7 @@ const PaymentConfirmedMessage = ({ message, conversation }) => {
       y += 8;
       doc.setFont('helvetica', 'normal');
       doc.setTextColor(60, 60, 60);
-      doc.text('Platform Fee (15%):', 14, y);
+      doc.text(`Platform Fee (${Math.round(feeRate * 1000) / 10}%):`, 14, y);
       doc.text(`Rs. ${platformFee.toLocaleString('en-IN')}`, 100, y);
       y += 8;
       doc.setFont('helvetica', 'bold');

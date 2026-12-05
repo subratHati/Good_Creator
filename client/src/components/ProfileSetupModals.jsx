@@ -301,12 +301,7 @@ export const BrandSetupModal = ({ onComplete }) => {
 
             {/* brand verification details */}
             <div className="rounded-2xl p-4 space-y-4" style={{ backgroundColor: '#F8FAFF', border: '1.5px solid #DBEAFE' }}>
-              <div>
-                <div className="text-sm font-bold text-gray-900">Verify your brand</div>
-                <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-                  Every new brand is verified within 24 hours. Only your phone / WhatsApp number is compulsory. If you have a website, an Instagram handle or a GSTIN / UDYAM number, please add them as well. It makes verification faster and easier.
-                </p>
-              </div>
+              <div className="text-sm font-bold text-gray-900">Verify your brand</div>
               <div>
                 <label className="block text-sm font-semibold text-gray-700 mb-1.5">Phone / WhatsApp number <span className="text-red-500">*</span></label>
                 <PhoneInput value={form.phone} onChange={(phone) => setForm({ ...form, phone })} variant="tailwind" />

@@ -43,6 +43,12 @@ const collaborationSchema = new mongoose.Schema({
         type: Number,
         required: true,
     },
+    // commission rate this collab was paid out at; only set once it is completed
+    // (see utils/platformFee.js). Older completed ones have none = 15%.
+    platformFeeRate: {
+        type: Number,
+        default: undefined,
+    },
     deliverables: {
         reels: { type: Number, default: 0 },
         posts: { type: Number, default: 0 },

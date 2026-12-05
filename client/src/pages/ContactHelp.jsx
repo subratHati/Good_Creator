@@ -28,7 +28,7 @@ const FAQS = [
   },
   {
     q: 'What percentage does GoodCreator take from a collab?',
-    a: 'GoodCreator charges a 15% platform fee on each collab, which is deducted automatically — the amount you see in your dashboard is always your actual take-home payout.',
+    a: 'GoodCreator charges a 5% platform fee on each collab, which is deducted automatically — the amount you see in your dashboard is always your actual take-home payout.',
   },
   {
     q: 'How do I report a fraud or scam attempt?',

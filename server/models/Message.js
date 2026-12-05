@@ -17,6 +17,13 @@ const messageSchema = new mongoose.Schema({
     default: null,
   },
 
+  // the commission rate this collab was paid out at (for example 0.15 or 0.05).
+  // Only set once the payout is completed - see utils/platformFee.js
+  platformFeeRate: {
+    type: Number,
+    default: undefined,
+  },
+
   // message types
   type: {
     type: String,

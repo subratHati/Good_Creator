@@ -535,7 +535,7 @@ export default function LandingPage() {
               <span className="inline-block rounded-xl bg-[#1d2a42] px-[10px] py-[5px] text-[9px] tracking-[1px]">FREE TO JOIN</span>
               <h2 className="mb-2 mt-2 text-[22px] font-extrabold leading-[1.05] tracking-[-.9px]">No subscription. No agency fees. <br className="hidden lg:block" />Just real fashion &amp; beauty collaborations.</h2>
               <p className="mb-[10px] text-[10px] text-[#d2d9e4]">Join GoodCreator today and start connecting.</p>
-              <p className="mb-[12px] max-w-[460px] text-[10px] leading-[1.5] text-[#d2d9e4]">We take a 15% commission only when a collaboration is completed. Everything else is free for both creators and brands.</p>
+              <p className="mb-[12px] max-w-[460px] text-[10px] leading-[1.5] text-[#d2d9e4]">We take a 5% commission only when a collaboration is completed. Everything else is free for both creators and brands.</p>
               <div className="flex flex-wrap gap-[9px]">
                 <Btn size="md" onClick={toRegister}>I&apos;m a creator →</Btn>
                 <Btn size="md" variant="white" onClick={toRegister}>I&apos;m a brand →</Btn>

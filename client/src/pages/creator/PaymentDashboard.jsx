@@ -41,7 +41,8 @@ const CollabCard = ({ collab }) => {
     { type: 'UGC', qty: d.ugc || 0 },
   ].filter(b => b.qty > 0);
 
-  const creatorPayout = Math.round((collab.amount || 0) * 0.85);
+  // the server works out the real payout (completed ones keep the rate they were paid at)
+  const creatorPayout = typeof collab.creatorPayout === 'number' ? collab.creatorPayout : Math.round((collab.amount || 0) * 0.95);
 
   return (
     <div className="bg-white rounded-2xl border p-4" style={{ borderColor: '#E5E7EB' }}>

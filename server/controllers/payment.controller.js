@@ -7,6 +7,7 @@ const Brand = require('../models/Brand');
 const Review = require('../models/Review');
 const generateCollabId = require('../utils/generateCollabId');
 const calculateQualityScore = require('../utils/calculateQualityScore');
+const { PLATFORM_FEE_RATE, feeRateFor, feeOf } = require('../utils/platformFee');
 const Collaboration = require('../models/Collaboration');
 const { createNotification } = require('./notification.controller');
 const { loadConversationForUser, accessErrorBody, paymentRequestExpiry } = require('../utils/chatSafety');
@@ -65,7 +66,7 @@ const createOrder = async (req, res) => {
     if (!Number.isFinite(amount) || amount < 1) {
       return res.status(400).json({ message: 'This payment request has an invalid amount' });
     }
-    const platformFee = Math.round(amount * 0.15); // 15% platform fee
+    const platformFee = feeOf(amount, PLATFORM_FEE_RATE); // platform fee (rate is set in utils/platformFee.js)
     const creatorAmount = amount - platformFee;
 
     // create Razorpay order - the notes tie this order to exactly this message,
@@ -410,7 +411,7 @@ const releasePayment = async (req, res) => {
     );
 
     const amount = paymentMsg.paymentRequest?.amount || 0;
-    const platformFee = Math.round(amount * 0.15);
+    const platformFee = feeOf(amount, PLATFORM_FEE_RATE);
     const creatorAmount = amount - platformFee;
 
     const creator = await Creator.findById(conversation.creatorId).select('name userId');
@@ -623,7 +624,7 @@ const getAdminPaymentOverview = async (req, res) => {
       type: 'delivery',
       'delivery.status': 'approved',
       conversationId: { $in: conversationIds },
-    }).select('conversationId collabId delivery payoutStatus payoutCompletedAt createdAt');
+    }).select('conversationId collabId delivery payoutStatus payoutCompletedAt platformFeeRate createdAt');
 
     // keyed by collabId, not conversationId — a single conversation can have
     // several collabs over time (each with its own payment_request/delivery
@@ -637,8 +638,6 @@ const getAdminPaymentOverview = async (req, res) => {
       }
     });
 
-    const PLATFORM_FEE_RATE = 0.15;
-
     let totalCollected = 0;
     let commissionRealized = 0;
     let commissionUpcoming = 0;
@@ -648,11 +647,13 @@ const getAdminPaymentOverview = async (req, res) => {
 
     for (const paymentReq of paidRequests) {
       const amount = paymentReq.paymentRequest?.amount || 0;
-      const commission = Math.round(amount * PLATFORM_FEE_RATE);
-      const creatorAmount = amount - commission;
       totalCollected += amount;
 
       const delivery = paymentReq.collabId ? deliveryByCollabId[paymentReq.collabId] : undefined;
+      // a payout already completed keeps the rate it was paid at; everything else uses the current rate
+      const feeRate = feeRateFor({ storedRate: delivery && delivery.platformFeeRate, completed: !!delivery && delivery.payoutStatus === 'completed' });
+      const commission = feeOf(amount, feeRate);
+      const creatorAmount = amount - commission;
       const conv = conversationById[paymentReq.conversationId.toString()];
 
       if (!delivery) {
@@ -756,7 +757,7 @@ const markPayoutCompleted = async (req, res) => {
   try {
     const updated = await Message.findOneAndUpdate(
       { _id: deliveryMessageId, type: 'delivery', 'delivery.status': 'approved' },
-      { payoutStatus: 'completed', payoutCompletedAt: new Date() },
+      { payoutStatus: 'completed', payoutCompletedAt: new Date(), platformFeeRate: PLATFORM_FEE_RATE },
       { new: true }
     );
     if (!updated) {
@@ -768,8 +769,11 @@ const markPayoutCompleted = async (req, res) => {
     if (updated.collabId) {
       await Collaboration.findOneAndUpdate(
         { collabId: updated.collabId },
-        { status: 'completed', completedAt: new Date() }
+        { status: 'completed', completedAt: new Date(), platformFeeRate: PLATFORM_FEE_RATE }
       );
+      // the chat messages of this collab (payment request, receipt) keep the rate too,
+      // so a receipt downloaded later shows the same fee as the payout
+      await Message.updateMany({ collabId: updated.collabId }, { platformFeeRate: PLATFORM_FEE_RATE }, { timestamps: false });
     }
 
     res.json({ message: 'Payout marked as completed', deliveryMessageId: updated._id });
