@@ -158,6 +158,8 @@ const connectInstagram = async (req, res) => {
           'instagram.isConnected': true,
           'instagram.lastSynced': new Date(),
           'instagram.tokenRefreshedAt': new Date(),
+          'instagram.lastSyncError': '',
+          'instagram.lastSyncErrorAt': null,
           ...(await photoForConnect(req.user.id, profile.profile_picture_url)),
         },
         { new: true }
@@ -308,6 +310,8 @@ const syncInstagram = async (req, res) => {
           'instagram.engagementRate': engagementRate,
           'instagram.lastSynced': new Date(),
           'instagram.tokenRefreshedAt': new Date(),
+          'instagram.lastSyncError': '',
+          'instagram.lastSyncErrorAt': null,
         },
         { new: true }
       );
@@ -355,6 +359,8 @@ const disconnectInstagram = async (req, res) => {
         'instagram.avgComments': 0,
         'instagram.avgShares': 0,
         'instagram.avgReach': 0,
+        'instagram.lastSyncError': '',
+        'instagram.lastSyncErrorAt': null,
       });
       const after = await Creator.findOne({ userId: req.user.id }).select('_id profilePhoto').lean();
       if (after && isInstagramPhoto(after.profilePhoto)) {

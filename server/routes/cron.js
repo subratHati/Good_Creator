@@ -163,6 +163,59 @@ router.get('/close-expired-campaigns', async (req, res) => {
   }
 });
 
+// GET /api/cron/sync-creators?key=...
+// Syncs every connected creator not synced in the last ~20 hours (catch-up: a missed
+// night is made up by the next call; calling twice in a row does nothing extra).
+// Optional: &dry=1 (nothing changes: counts due/failing creators), &limit=50 (at most
+// that many, stalest first), &force=1 (sync everyone, ignoring "synced recently").
+router.get('/sync-creators', async (req, res) => {
+  const { key } = req.query;
+  if (!key || key !== process.env.CRON_SECRET_KEY) {
+    return res.status(403).json({ message: 'Forbidden' });
+  }
+  try {
+    const sync = require('../services/instagramSync');
+    if (req.query.dry === '1') return res.json(await sync.previewCreatorSync());
+    if (sync.isCreatorSyncRunning()) {
+      return res.json({ message: 'A creator sync is already running', skipped: true });
+    }
+    const force = req.query.force === '1';
+    const n = Math.floor(Number(req.query.limit));
+    const limit = Number.isFinite(n) && n > 0 ? Math.min(n, 5000) : 0;
+    // the real run can take minutes, so answer the scheduler straight away
+    res.json({ message: 'Creator sync started', force, limit });
+    sync.runCreatorSync({ force, limit })
+      .catch((e) => console.error('[SYNC] run failed:', e.message));
+  } catch (error) {
+    console.error('sync-creators error:', error.message);
+    if (!res.headersSent) res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// GET /api/cron/refresh-instagram-tokens?key=...   (add &dry=1 to only count)
+// Refreshes Instagram logins that are 50+ days old (they expire at 60).
+router.get('/refresh-instagram-tokens', async (req, res) => {
+  const { key } = req.query;
+  if (!key || key !== process.env.CRON_SECRET_KEY) {
+    return res.status(403).json({ message: 'Forbidden' });
+  }
+  try {
+    const sync = require('../services/instagramSync');
+    if (req.query.dry === '1') {
+      return res.json({ due: await sync.countTokensDue(), running: sync.isTokenRefreshRunning() });
+    }
+    if (sync.isTokenRefreshRunning()) {
+      return res.json({ message: 'A token refresh is already running', skipped: true });
+    }
+    res.json({ message: 'Token refresh started' });
+    sync.runTokenRefresh()
+      .catch((e) => console.error('[TOKENS] run failed:', e.message));
+  } catch (error) {
+    console.error('refresh-instagram-tokens error:', error.message);
+    if (!res.headersSent) res.status(500).json({ message: 'Server error' });
+  }
+});
+
 router.get('/refresh-rotation', refreshRotationValues);
 
 module.exports = router;

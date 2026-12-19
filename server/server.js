@@ -200,6 +200,8 @@ server.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
 });
 
-require('./jobs/syncCreatorInsights')();
+// Creator Instagram sync and Instagram token refresh are NOT timed in here: a
+// sleeping server never fires its own timer. They run from cron-job.org calls to
+// /api/cron/sync-creators and /api/cron/refresh-instagram-tokens (routes/cron.js).
+// Brand sync stays as it was (no brand can connect Instagram yet).
 require('./jobs/syncBrandProfiles')();
-require('./jobs/refreshTokens')();

@@ -58,6 +58,10 @@ const creatorSchema = new mongoose.Schema({
         isManuallyAdded: { type: Boolean, default: false },
         lastSynced: { type: Date, default: null },
         tokenRefreshedAt: { type: Date, default: Date.now },
+        // set by the automatic sync when it fails: 'token' = the Instagram login is
+        // dead and the creator must reconnect, 'temporary' = may pass by itself
+        lastSyncError: { type: String, default: '' },
+        lastSyncErrorAt: { type: Date, default: null },
     },
     pricing: {
         reel: { type: Number, default: 0 },
